@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spread Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e17;
+    --card: #111827;
+    --card-border: #1e293b;
+    --accent: #22d3ee;
+    --accent-dim: rgba(34, 211, 238, 0.15);
+    --profit: #34d399;
+    --profit-dim: rgba(52, 211, 153, 0.1);
+    --loss: #f87171;
+    --loss-dim: rgba(248, 113, 113, 0.1);
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --text-dim: #475569;
+    --divider: #1e293b;
+    --input-bg: #0f172a;
+    --input-border: #334155;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    padding: 32px 16px;
+  }
+
+  .container { max-width: 780px; margin: 0 auto; }
+
+  /* Header */
+  .header { margin-bottom: 40px; }
+  .header-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .header-bar {
+    width: 3px; height: 32px; border-radius: 2px;
+    background: linear-gradient(to bottom, var(--accent), var(--profit));
+  }
+  .header h1 {
+    font-size: 32px; font-weight: 700; font-family: 'Instrument Serif', serif;
+    color: var(--text); letter-spacing: -0.01em;
+  }
+  .header p { font-size: 14px; color: var(--text-muted); padding-left: 13px; }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .card-label {
+    font-size: 11px; font-weight: 600; color: var(--text-dim);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 16px;
+  }
+
+  /* Inputs */
+  .inputs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 16px;
+  }
+  .input-group { display: flex; flex-direction: column; gap: 6px; }
+  .input-group label {
+    font-size: 11px; font-weight: 600; color: var(--text-muted);
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .input-wrap {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--input-bg); border: 1px solid var(--input-border);
+    border-radius: 8px; padding: 8px 12px;
+    transition: border-color 0.2s;
+  }
+  .input-wrap:focus-within { border-color: var(--accent); }
+  .input-prefix {
+    color: var(--text-dim); font-size: 14px; font-family: 'DM Mono', monospace;
+  }
+  .input-wrap input {
+    background: transparent; border: none; outline: none;
+    color: var(--text); font-size: 16px; font-family: 'DM Mono', monospace;
+    width: 100%; font-weight: 500;
+  }
+  .input-wrap input::-webkit-inner-spin-button,
+  .input-wrap input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .input-wrap input[type=number] { -moz-appearance: textfield; }
+
+  /* Comparison grid */
+  .comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .side { background: var(--card); border: 1px solid var(--card-border); border-radius: 16px; padding: 20px; }
+  .side-header { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  .side-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .side-title { font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+  .metrics-grid { display: grid; gap: 10px; }
+
+  /* Metric cards */
+  .metric {
+    border-radius: 12px; padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .metric.accent-bg { background: linear-gradient(135deg, var(--accent-dim), transparent); border: 1px solid rgba(34,211,238,0.13); }
+  .metric.profit-bg { background: linear-gradient(135deg, var(--profit-dim), transparent); border: 1px solid rgba(52,211,153,0.13); }
+  .metric.loss-bg { background: linear-gradient(135deg, var(--loss-dim), transparent); border: 1px solid rgba(248,113,113,0.13); }
+  .metric.neutral-bg { background: linear-gradient(135deg, var(--accent-dim), transparent); border: 1px solid rgba(34,211,238,0.08); }
+  .metric-label {
+    font-size: 10px; font-weight: 600; color: var(--text-muted);
+    letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .metric-value {
+    font-size: 22px; font-weight: 700; font-family: 'DM Mono', monospace;
+    letter-spacing: -0.02em;
+  }
+  .metric-sub { font-size: 11px; color: var(--text-muted); }
+
+  /* Chart */
+  .chart-wrap svg { width: 100%; height: auto; }
+
+  /* Table */
+  .scenario-table { width: 100%; border-collapse: collapse; font-family: 'DM Mono', monospace; font-size: 13px; }
+  .scenario-table thead tr { border-bottom: 2px solid var(--divider); }
+  .scenario-table th {
+    padding: 10px 12px; text-align: right;
+    color: var(--text-muted); font-size: 10px; font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase; font-family: 'DM Sans', sans-serif;
+  }
+  .scenario-table th:first-child { text-align: left; }
+  .scenario-table td { padding: 10px 12px; text-align: right; }
+  .scenario-table td:first-child { text-align: left; color: var(--text); }
+  .scenario-table tbody tr { border-bottom: 1px solid var(--divider); }
+  .scenario-table tbody tr:hover { background: rgba(255,255,255,0.02); }
+  .table-note { font-size: 10px; color: var(--text-dim); margin-top: 8px; }
+
+  .val-profit { color: var(--profit); font-weight: 600; }
+  .val-loss { color: var(--loss); font-weight: 600; }
+  .val-neutral { color: var(--text-dim); font-weight: 500; }
+
+  /* Insight box */
+  .insight {
+    background: linear-gradient(135deg, var(--accent-dim), transparent);
+    border: 1px solid rgba(34,211,238,0.13);
+    border-radius: 16px; padding: 24px;
+  }
+  .insight-title { font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 8px; }
+  .insight p { font-size: 14px; color: var(--text-muted); line-height: 1.7; }
+  .insight strong { color: var(--text); }
+
+  @media (max-width: 600px) {
+    .comparison { grid-template-columns: 1fr; }
+    .inputs-grid { grid-template-columns: 1fr 1fr; }
+    .header h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-row">
+      <div class="header-bar"></div>
+      <h1>Spread Analyzer</h1>
+    </div>
+    <p>Cash-secured put vs. bull put spread — side by side</p>
+  </div>
+
+  <!-- Inputs -->
+  <div class="card">
+    <div class="card-label">Position Setup</div>
+    <div class="inputs-grid">
+      <div class="input-group">
+        <label>Stock Price</label>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input type="number" id="stockPrice" value="24.50" step="0.01">
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Short Strike</label>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input type="number" id="shortStrike" value="24.50" step="0.01">
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Short Premium</label>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input type="number" id="shortPremium" value="0.55" step="0.01">
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Long Strike</label>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input type="number" id="longStrike" value="23.00" step="0.01">
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Long Premium</label>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input type="number" id="longPremium" value="0.05" step="0.01">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comparison -->
+  <div class="comparison">
+    <div class="side" id="cspSide">
+      <div class="side-header">
+        <div class="side-dot" style="background: var(--accent)"></div>
+        <span class="side-title" style="color: var(--accent)">Cash-Secured Put</span>
+      </div>
+      <div class="metrics-grid" id="cspMetrics"></div>
+    </div>
+    <div class="side" id="spreadSide">
+      <div class="side-header">
+        <div class="side-dot" style="background: var(--profit)"></div>
+        <span class="side-title" style="color: var(--profit)">Bull Put Spread</span>
+      </div>
+      <div class="metrics-grid" id="spreadMetrics"></div>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="card">
+    <div class="card-label">P&L at Expiration</div>
+    <div class="chart-wrap" id="chartWrap"></div>
+  </div>
+
+  <!-- Table -->
+  <div class="card">
+    <div class="card-label">Price Scenarios at Expiration</div>
+    <div style="overflow-x:auto">
+      <table class="scenario-table" id="scenarioTable">
+        <thead>
+          <tr>
+            <th>Stock Price</th>
+            <th>CSP P&L</th>
+            <th>Spread P&L</th>
+            <th>Savings</th>
+          </tr>
+        </thead>
+        <tbody id="scenarioBody"></tbody>
+      </table>
+      <div class="table-note">Values shown per contract (100 shares). Savings = how much better the spread performs vs CSP.</div>
+    </div>
+  </div>
+
+  <!-- Insight -->
+  <div class="insight" id="insightBox"></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+function getInputs() {
+  return {
+    sp: parseFloat($('stockPrice').value) || 0,
+    ss: parseFloat($('shortStrike').value) || 0,
+    sPrem: parseFloat($('shortPremium').value) || 0,
+    ls: parseFloat($('longStrike').value) || 0,
+    lPrem: parseFloat($('longPremium').value) || 0,
+  };
+}
+
+function cspPnl(price, ss, sPrem) {
+  return price >= ss ? sPrem : sPrem - (ss - price);
+}
+
+function spreadPnl(price, ss, ls, netCredit, spreadWidth) {
+  if (price >= ss) return netCredit;
+  if (price <= ls) return -(spreadWidth - netCredit);
+  return netCredit - (ss - price);
+}
+
+function renderMetric(label, value, subtext, type) {
+  const bgClass = type === 'profit' ? 'profit-bg' : type === 'loss' ? 'loss-bg' : type === 'accent' ? 'accent-bg' : 'neutral-bg';
+  const color = type === 'profit' ? 'var(--profit)' : type === 'loss' ? 'var(--loss)' : 'var(--accent)';
+  return `
+    <div class="metric ${bgClass}">
+      <span class="metric-label">${label}</span>
+      <span class="metric-value" style="color:${color}">${value}</span>
+      ${subtext ? `<span class="metric-sub">${subtext}</span>` : ''}
+    </div>`;
+}
+
+function renderChart(cspData, spreadData, minPrice, maxPrice, breakEvenCSP, breakEvenSpread) {
+  const w = 700, h = 280;
+  const pL = 55, pR = 20, pT = 20, pB = 35;
+  const cW = w - pL - pR, cH = h - pT - pB;
+
+  const allVals = [...cspData.map(d => d.pnl), ...spreadData.map(d => d.pnl)];
+  const minPnl = Math.min(...allVals);
+  const maxPnl = Math.max(...allVals);
+  const pnlRange = maxPnl - minPnl || 1;
+  const priceRange = maxPrice - minPrice || 1;
+
+  const sx = (p) => pL + ((p - minPrice) / priceRange) * cW;
+  const sy = (v) => pT + cH - ((v - minPnl) / pnlRange) * cH;
+
+  const toPath = (data) => data.map((d, i) => `${i === 0 ? 'M' : 'L'} ${sx(d.price).toFixed(1)} ${sy(d.pnl).toFixed(1)}`).join(' ');
+
+  const zeroY = sy(0);
+  const gridN = 5;
+  const pnlStep = pnlRange / gridN;
+
+  let gridLines = '';
+  for (let i = 0; i <= gridN; i++) {
+    const pnl = minPnl + i * pnlStep;
+    const y = sy(pnl);
+    gridLines += `<line x1="${pL}" x2="${w - pR}" y1="${y}" y2="${y}" stroke="#1e293b" stroke-width="0.5"/>`;
+    gridLines += `<text x="${pL - 8}" y="${y + 4}" text-anchor="end" fill="#475569" font-size="10" font-family="'DM Mono',monospace">$${pnl.toFixed(0)}</text>`;
+  }
+
+  let priceLabels = '';
+  for (let i = 0; i < 6; i++) {
+    const p = minPrice + (i / 5) * priceRange;
+    priceLabels += `<text x="${sx(p)}" y="${h - 8}" text-anchor="middle" fill="#475569" font-size="10" font-family="'DM Mono',monospace">$${p.toFixed(1)}</text>`;
+  }
+
+  const zeroLine = (minPnl < 0 && maxPnl > 0) ? `<line x1="${pL}" x2="${w - pR}" y1="${zeroY}" y2="${zeroY}" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>` : '';
+
+  const cspPath = toPath(cspData);
+  const spreadPath = toPath(spreadData);
+  const lastCSP = cspData[cspData.length - 1];
+  const firstCSP = cspData[0];
+  const lastSpread = spreadData[spreadData.length - 1];
+  const firstSpread = spreadData[0];
+
+  const cspFill = `${cspPath} L ${sx(lastCSP.price)} ${sy(0)} L ${sx(firstCSP.price)} ${sy(0)} Z`;
+  const spreadFill = `${spreadPath} L ${sx(lastSpread.price)} ${sy(0)} L ${sx(firstSpread.price)} ${sy(0)} Z`;
+
+  let markers = '';
+  if (breakEvenCSP >= minPrice && breakEvenCSP <= maxPrice) {
+    markers += `<circle cx="${sx(breakEvenCSP)}" cy="${zeroY}" r="4" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>`;
+  }
+  if (breakEvenSpread >= minPrice && breakEvenSpread <= maxPrice) {
+    markers += `<circle cx="${sx(breakEvenSpread)}" cy="${zeroY}" r="4" fill="var(--profit)" stroke="var(--bg)" stroke-width="2"/>`;
+  }
+
+  return `<svg viewBox="0 0 ${w} ${h}">
+    <defs>
+      <linearGradient id="cspGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.2"/>
+        <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="spreadGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--profit)" stop-opacity="0.2"/>
+        <stop offset="100%" stop-color="var(--profit)" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    ${gridLines}
+    ${zeroLine}
+    ${priceLabels}
+    <path d="${cspFill}" fill="url(#cspGrad)"/>
+    <path d="${spreadFill}" fill="url(#spreadGrad)"/>
+    <path d="${cspPath}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="${spreadPath}" fill="none" stroke="var(--profit)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 3"/>
+    ${markers}
+    <line x1="${pL + 10}" x2="${pL + 30}" y1="${pT + 8}" y2="${pT + 8}" stroke="var(--accent)" stroke-width="2.5"/>
+    <text x="${pL + 36}" y="${pT + 12}" fill="var(--accent)" font-size="11" font-family="'DM Sans',sans-serif" font-weight="600">Cash-Secured Put</text>
+    <line x1="${pL + 170}" x2="${pL + 190}" y1="${pT + 8}" y2="${pT + 8}" stroke="var(--profit)" stroke-width="2.5" stroke-dasharray="6 3"/>
+    <text x="${pL + 196}" y="${pT + 12}" fill="var(--profit)" font-size="11" font-family="'DM Sans',sans-serif" font-weight="600">Put Spread</text>
+  </svg>`;
+}
+
+function valClass(v) {
+  return v > 0 ? 'val-profit' : v < 0 ? 'val-loss' : 'val-neutral';
+}
+
+function update() {
+  const { sp, ss, sPrem, ls, lPrem } = getInputs();
+  const netCredit = sPrem - lPrem;
+  const spreadWidth = ss - ls;
+  const maxLossCSP = ss - sPrem;
+  const maxLossSpread = spreadWidth - netCredit;
+  const breakEvenCSP = ss - sPrem;
+  const breakEvenSpread = ss - netCredit;
+  const maxProfitCSP = sPrem;
+  const maxProfitSpread = netCredit;
+  const capitalCSP = ss * 100;
+  const capitalSpread = spreadWidth * 100;
+  const rocCSP = capitalCSP > 0 ? (maxProfitCSP / (capitalCSP / 100)) * 100 : 0;
+  const rocSpread = capitalSpread > 0 ? (maxProfitSpread / (capitalSpread / 100)) * 100 : 0;
+
+  // CSP metrics
+  $('cspMetrics').innerHTML =
+    renderMetric('Max Profit', `$${(maxProfitCSP * 100).toFixed(0)}`, `$${maxProfitCSP.toFixed(2)}/share`, 'profit') +
+    renderMetric('Max Loss', `$${(maxLossCSP * 100).toFixed(0)}`, 'If stock goes to $0', 'loss') +
+    renderMetric('Breakeven', `$${breakEvenCSP.toFixed(2)}`, '', 'accent') +
+    renderMetric('Capital Required', `$${capitalCSP.toFixed(0)}`, `ROC: ${rocCSP.toFixed(1)}%`, 'accent');
+
+  // Spread metrics
+  $('spreadMetrics').innerHTML =
+    renderMetric('Max Profit', `$${(maxProfitSpread * 100).toFixed(0)}`, `$${maxProfitSpread.toFixed(2)}/share · Net credit`, 'profit') +
+    renderMetric('Max Loss', `$${(maxLossSpread * 100).toFixed(0)}`, 'Capped at spread width', 'loss') +
+    renderMetric('Breakeven', `$${breakEvenSpread.toFixed(2)}`, '', 'accent') +
+    renderMetric('Capital Required', `$${capitalSpread.toFixed(0)}`, `ROC: ${rocSpread.toFixed(1)}%`, 'accent');
+
+  // Chart
+  const minPrice = Math.max(0, ls - spreadWidth * 2);
+  const maxPrice = ss + spreadWidth * 2;
+  const steps = 100;
+  const priceStep = (maxPrice - minPrice) / steps;
+  const cspData = [], spreadData = [];
+  for (let i = 0; i <= steps; i++) {
+    const price = minPrice + i * priceStep;
+    cspData.push({ price, pnl: cspPnl(price, ss, sPrem) });
+    spreadData.push({ price, pnl: spreadPnl(price, ss, ls, netCredit, spreadWidth) });
+  }
+  $('chartWrap').innerHTML = renderChart(cspData, spreadData, minPrice, maxPrice, breakEvenCSP, breakEvenSpread);
+
+  // Scenarios
+  const range = ss - minPrice;
+  const scenarioStep = range / 6;
+  let scenarios = [];
+  for (let i = 0; i <= 6; i++) {
+    scenarios.push(parseFloat((minPrice + i * scenarioStep).toFixed(2)));
+  }
+  scenarios.push(ss);
+  scenarios.push(ss + 1);
+  scenarios.sort((a, b) => a - b);
+  scenarios = [...new Set(scenarios.map(s => s.toFixed(2)))].map(Number);
+
+  let rows = '';
+  scenarios.forEach(price => {
+    const cp = cspPnl(price, ss, sPrem);
+    const spr = spreadPnl(price, ss, ls, netCredit, spreadWidth);
+    const savings = spr - cp;
+    rows += `<tr>
+      <td>$${price.toFixed(2)}</td>
+      <td class="${valClass(cp)}">${cp >= 0 ? '+' : ''}${(cp * 100).toFixed(0)}</td>
+      <td class="${valClass(spr)}">${spr >= 0 ? '+' : ''}${(spr * 100).toFixed(0)}</td>
+      <td class="${valClass(savings)}">${savings > 0 ? '+' : ''}${(savings * 100).toFixed(0)}</td>
+    </tr>`;
+  });
+  $('scenarioBody').innerHTML = rows;
+
+  // Insight
+  $('insightBox').innerHTML = `
+    <div class="insight-title">Key Tradeoff</div>
+    <p>The spread reduces your max profit from <strong>$${(maxProfitCSP * 100).toFixed(0)}</strong> to <strong>$${(maxProfitSpread * 100).toFixed(0)}</strong> (–$${((maxProfitCSP - maxProfitSpread) * 100).toFixed(0)}), but caps your max loss at <strong>$${(maxLossSpread * 100).toFixed(0)}</strong> instead of <strong>$${(maxLossCSP * 100).toFixed(0)}</strong>.
+    Capital required drops from $${capitalCSP.toFixed(0)} to $${capitalSpread.toFixed(0)}, boosting your return on capital from ${rocCSP.toFixed(1)}% to ${rocSpread.toFixed(1)}%.</p>`;
+}
+
+// Bind inputs
+['stockPrice', 'shortStrike', 'shortPremium', 'longStrike', 'longPremium'].forEach(id => {
+  $(id).addEventListener('input', update);
+});
+
+// Initial render
+update();
+</script>
+</body>
+</html>
